@@ -424,3 +424,8 @@
 - Plan before changes: add a shared Myanmar and English guide dialog accessible from the toolbar in both modes. Cover Standard, PromoHub and the four requested scenarios using the current app workflows. Run typecheck, lint, tests and build, then deploy Hosting.
 
 - Added a shared bilingual Help dialog and toolbar button in both modes, including the four practical scenarios. Standard mode instructions reflect the existing raffle and winner records. Typecheck, lint, three tests and build passed. Hosting deployed successfully and returned HTTP 200 with bundle index-DV-sZruS.js.
+### Iteration 32 — PromoHub coupon document resolution
+
+- Plan to resolve a coupon by document ID first, then by its code field, and use the resolved reference for redemption. Surface Firebase errors and report successful usage only after the update resolves. Record the audit separately and report any audit failure.
+- Implemented document ID fallback lookup and resolved-reference updates. Audit entries include the document ID and normalized code. Firebase errors are displayed, including partial success when the audit write fails.
+- Typecheck, lint, three existing tests and production build passed. Hosting release completed and HTTP 200 served bundle `index-DQHkc7TD.js`. No live coupon was redeemed for verification. Field lookup requires PromoHub collection query permission. Separate writes do not provide atomic redemption and audit logging.

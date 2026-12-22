@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react'
 import { initializeApp, getApps } from 'firebase/app'
-import { doc, getDoc, getFirestore, runTransaction } from 'firebase/firestore'
+import { addDoc, collection, doc, getDoc, getDocs, getFirestore, limit, query, updateDoc, where } from 'firebase/firestore'
 import { RotateCw, Ticket, Check } from 'lucide-react'
 import { normalizeCoupon, validateCoupon } from './promoCoupon.js'
 import { HelpButton } from './HelpGuide.jsx'
@@ -19,20 +19,21 @@ const labels = ['ပထမဆု', 'ဒုတိယဆု', 'တတိယဆု'
 const colors = ['#e76f61', '#edb34e', '#55a985', '#8276c9']
 
 function friendly(error) {
-  if (error.code === 'permission-denied') return 'PromoHub ဝင်ခွင့်မရပါ။ / PromoHub access denied.'
-  if (error.code === 'unavailable') return 'ချိတ်ဆက်မှုမရပါ။ / PromoHub is unavailable.'
-  return error.message || 'လုပ်ဆောင်၍မရပါ။ / Unable to continue.'
+  return [error.code, error.message].filter(Boolean).join(': ') || 'လုပ်ဆောင်၍မရပါ။ / Unable to continue.'
 }
-async function readCoupon(reader, id) {
-  const codeRef = doc(promoDb, 'promo_codes', id)
-  const codeSnap = await reader(codeRef)
-  const code = codeSnap.exists() ? codeSnap.data() : null
+async function readCoupon(id) {
+  let codeSnap = await getDoc(doc(promoDb, 'promo_codes', id))
+  if (!codeSnap.exists()) {
+    const matches = await getDocs(query(collection(promoDb, 'promo_codes'), where('code', '==', id), limit(1)))
+    codeSnap = matches.docs[0]
+  }
+  const code = codeSnap?.exists() ? codeSnap.data() : null
   if (!code) validateCoupon(null, null, Date.now())
   const orgId = code.org_id || 'default-org'
   if (typeof orgId !== 'string' || orgId.includes('/')) throw Error('အဖွဲ့ ID မမှန်ပါ။ / Invalid organization ID.')
-  const orgSnap = await reader(doc(promoDb, 'organizations', orgId))
+  const orgSnap = await getDoc(doc(promoDb, 'organizations', orgId))
   validateCoupon(code, orgSnap.exists() ? orgSnap.data() : null, Date.now())
-  return { codeRef, orgId }
+  return { codeRef: codeSnap.ref, code, orgId }
 }
 
 export default function PromoHubWheel({ onModeChange, onHelp }) {
@@ -47,7 +48,7 @@ export default function PromoHubWheel({ onModeChange, onHelp }) {
     setVerified(''); setError(''); setResult('')
     if (!/^[A-Z0-9_-]{1,128}$/.test(id)) { setError('ကုဒ်ပုံစံစစ်ပါ။ / Enter a valid coupon code.'); return }
     pending.current = true; setBusy(true)
-    try { await readCoupon(getDoc, id); setInput(id); setVerified(id) }
+    try { await readCoupon(id); setInput(id); setVerified(id) }
     catch (err) { setError(friendly(err)) }
     finally { pending.current = false; setBusy(false) }
   }
@@ -63,12 +64,16 @@ export default function PromoHubWheel({ onModeChange, onHelp }) {
       const next = rotationRef.current + 360 * 4 + ((desired - rotationRef.current % 360 + 360) % 360)
       rotationRef.current = next; setRotation(next)
       await new Promise(resolve => setTimeout(resolve, 3800))
-      await runTransaction(promoDb, async tx => {
-        const { codeRef, orgId } = await readCoupon(ref => tx.get(ref), verified)
-        const timestamp = new Date().toISOString()
-        tx.update(codeRef, { status: 'used', usedAt: timestamp, redeemedVia: 'lucky_wheel', spinPrizeWon: String(prize), spinRedeemedAt: timestamp })
-        tx.set(doc(promoDb, 'audit_logs', `lucky_wheel_${verified}`), { action: 'used', codeId: verified, org_id: orgId, redeemedVia: 'lucky_wheel', spinPrizeWon: String(prize), timestamp, details: 'Redeemed on Lucky Wheel: ' + prize })
-      })
+      const { codeRef, orgId } = await readCoupon(verified)
+      const timestamp = new Date().toISOString()
+      await updateDoc(codeRef, { status: 'used', usedAt: timestamp, redeemedVia: 'lucky_wheel', spinPrizeWon: String(prize), spinRedeemedAt: timestamp })
+      try {
+        await addDoc(collection(promoDb, 'audit_logs'), { action: 'used', codeId: codeRef.id, code: verified, org_id: orgId, redeemedVia: 'lucky_wheel', spinPrizeWon: String(prize), timestamp, details: 'Redeemed on Lucky Wheel: ' + prize })
+      } catch (auditError) {
+        setResult(prize); setVerified('')
+        setError('Coupon marked Used; audit log failed. ' + friendly(auditError))
+        return
+      }
       setResult(prize); setVerified('')
     } catch (err) { setError(friendly(err)); setVerified('') }
     finally { pending.current = false; setBusy(false) }
