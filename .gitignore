@@ -11,3 +11,4 @@ ui-debug.log
 firebase-debug.*.log
 service-account*.json
 firebase-adminsdk*.json
+.opencode

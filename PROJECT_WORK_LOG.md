@@ -408,3 +408,19 @@
 - Added compatibility reconciliation for older raffle records lacking remaining-slot counts. An Admin session derives the count from configured/claimed prize slots and persists it; no live raffle records were manually edited during deployment.
 - Scheduled closure status is reconciled while an Admin client is open and on subsequent Admin visits. Spark has no trusted scheduled backend job, so Firestore Rules still enforce the configured deadline even if no client is online, while the persisted `status` field is updated once the Admin website is active again.
 - Updated the Burmese user guide. `npm run build` and `git diff --check` passed. Firestore Rules compiled and deployed to `luckydraw-mksdev`; Hosting deployed and verified with HTTP 200 serving `index-Driy4oYb.js`. No existing raffle, winner, participant, or ledger documents were changed by this release.
+### Iteration 30 — PromoHub Coupon Mode
+
+- Requested a mode switcher, URL activation, PromoHub coupon lookup and redemption with an audit record, plus verification and Hosting deployment.
+- Plan before implementation: preserve the existing standalone draw flow, initialize a named secondary Firebase app using the supplied public configuration, validate coupon and organization data, and record redemption and audit together in a Firestore transaction. Show bilingual errors and keep spinning locked until verification succeeds.
+- Verify available project scripts and build. Deployment depends on the existing Firebase project and PromoHub Firestore permissions. Do not change PromoHub data during development or verification.
+
+- Implemented Standard and PromoHub tabs, URL selection with browser history, and a separate named Firebase app. Standard remains the default.
+- Coupon lookup checks status, expiry and organization entitlement. The wheel records the selected prize and the used status with an audit document in a single PromoHub Firestore transaction after animation. A concurrent redemption causes the transaction to fail.
+- Added bilingual feedback and coupon validation unit tests. Typecheck covers the new validation module. ESLint covers the app and tests. Typecheck, lint, three unit tests, production build and diff check passed. The production bundle retains a size advisory.
+- PromoHub access depends on its deployed Firestore rules. No live coupon was redeemed during verification.
+- Hosting deployed successfully to `luckydraw-mksdev`. The public URL returned HTTP 200 with the current bundle `index-CJVd-PE6.js`. Live coupon redemption was not exercised because it consumes the coupon.
+### Iteration 31 — bilingual Help guide
+
+- Plan before changes: add a shared Myanmar and English guide dialog accessible from the toolbar in both modes. Cover Standard, PromoHub and the four requested scenarios using the current app workflows. Run typecheck, lint, tests and build, then deploy Hosting.
+
+- Added a shared bilingual Help dialog and toolbar button in both modes, including the four practical scenarios. Standard mode instructions reflect the existing raffle and winner records. Typecheck, lint, three tests and build passed. Hosting deployed successfully and returned HTTP 200 with bundle index-DV-sZruS.js.
