@@ -1,0 +1,16 @@
+.event-inventory{display:grid;gap:8px;border:1px solid #c79c50;border-radius:14px;padding:14px;background:#ffffff12;color:#fff3d5;line-height:1.7}
+.event-inventory h2,.event-inventory p{margin:0}
+.inventory-legend{display:grid;gap:5px}
+.inventory-legend>div{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.inventory-legend i{width:12px;height:12px;border-radius:50%;flex:none}
+.inventory-legend b{margin-left:auto}
+.inventory-legend small{background:#f1c773;color:#372344;padding:2px 6px;border-radius:6px}
+.event-manager{width:min(100%,560px);line-height:1.7;color:#30283e}
+.event-manager header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.event-manager h2{font-size:19px}
+.event-manager form,.event-manager label,.event-manager fieldset{display:grid;gap:7px}
+.event-manager form{margin-top:12px}
+.event-manager input,.event-manager select{padding:8px;border:1px solid #d8cddd;border-radius:7px;min-width:0}
+.event-manager fieldset{border:1px solid #e4d9e8;border-radius:9px}
+.event-manager button{padding:7px 12px;border:1px solid #d9c9ad;border-radius:8px;background:#fff6df;color:#493044}
+.event-manager label:has(input[type=checkbox]){display:flex;align-items:center}
